@@ -2,10 +2,42 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 
 const publicRequestTimeoutMs = 10_000;
+const publicCacheTtlMs = 30_000;
+const maxPublicCacheEntries = 32;
 
-async function fetchPublicJson(url: string): Promise<unknown> {
+const publicResponseCache = new Map<string, { body: unknown; expiresAt: number }>();
+const publicRequests = new Map<string, Promise<unknown>>();
+
+export async function fetchPublicJson(url: string): Promise<unknown> {
+  const cached = publicResponseCache.get(url);
+  if (cached && cached.expiresAt > Date.now()) {
+    publicResponseCache.delete(url);
+    publicResponseCache.set(url, cached);
+    return cached.body;
+  }
+  publicResponseCache.delete(url);
+
+  const inFlight = publicRequests.get(url);
+  if (inFlight) return inFlight;
+
+  const request = fetchPublicJsonUncached(url);
+  publicRequests.set(url, request);
+  try {
+    const body = await request;
+    publicResponseCache.set(url, { body, expiresAt: Date.now() + publicCacheTtlMs });
+    if (publicResponseCache.size > maxPublicCacheEntries) {
+      const oldestUrl = publicResponseCache.keys().next().value;
+      if (oldestUrl !== undefined) publicResponseCache.delete(oldestUrl);
+    }
+    return body;
+  } finally {
+    if (publicRequests.get(url) === request) publicRequests.delete(url);
+  }
+}
+
+async function fetchPublicJsonUncached(url: string): Promise<unknown> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), publicRequestTimeoutMs);
+  const timeout = setTimeout(() => controller.abort(), publicRequestTimeoutMs);
   try {
     const response = await fetch(url, { signal: controller.signal });
     const body: unknown = await response.json();
@@ -22,7 +54,7 @@ async function fetchPublicJson(url: string): Promise<unknown> {
     }
     throw failure;
   } finally {
-    window.clearTimeout(timeout);
+    clearTimeout(timeout);
   }
 }
 

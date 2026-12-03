@@ -57,10 +57,8 @@ const authSchema = z.object({
   email: emailSchema,
   password: z.string().min(10).max(128),
 });
-const returnToSchema = z.string().max(2048).regex(/^\/(?!\/)[^\\\r\n]*$/).optional().default("/dashboard");
 const registerSchema = authSchema.extend({
   name: z.string().trim().min(2).max(120),
-  returnTo: returnToSchema,
 });
 const proposalSchema = z.object({
   scope: z.string().trim().min(20).max(12000),
@@ -118,14 +116,14 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
   });
   if (!response.ok) throw new Error(`EMAIL_PROVIDER_HTTP_${response.status}`);
 }
-async function createAccountToken(userId: string, purpose: "EMAIL_VERIFICATION" | "PASSWORD_RESET") {
+async function createAccountToken(userId: string, purpose: "PASSWORD_RESET") {
   const token = randomBytes(32).toString("base64url");
   await prisma.accountToken.create({
     data: {
       userId,
       purpose,
       tokenHash: hashToken(token),
-      expiresAt: new Date(Date.now() + (purpose === "EMAIL_VERIFICATION" ? 24 : 1) * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     },
   });
   return token;
@@ -347,57 +345,23 @@ app.post("/api/contact", inquiryLimiter, asyncRoute(async (req, res) => {
 app.post("/api/auth/register", authLimiter, asyncRoute(async (req, res) => {
   const input = parseBody(registerSchema, req, res);
   if (!input) return;
-  if (!emailConfigured()) return safeError(res, 503, "Email verification is not configured. An account cannot be created until email delivery is available.");
   try {
     const passwordHash = await bcrypt.hash(input.password, 12);
-    const user = await prisma.user.create({
-      data: { email: input.email, passwordHash, profile: { create: { fullName: input.name } } },
-      select: { id: true, email: true, role: true },
+    await prisma.user.create({
+      data: {
+        email: input.email,
+        passwordHash,
+        emailVerifiedAt: new Date(),
+        profile: { create: { fullName: input.name } },
+      },
+      select: { id: true },
     });
-    const token = await createAccountToken(user.id, "EMAIL_VERIFICATION");
-    const verificationUrl = `${appBaseUrl}/verify-email?token=${encodeURIComponent(token)}&returnTo=${encodeURIComponent(input.returnTo)}`;
-    try {
-      await sendEmail(user.email, "Verify your email address", `<p>Complete account registration by <a href="${verificationUrl}">verifying your email address</a>.</p><p>This link expires in 24 hours.</p>`);
-    } catch (error) {
-      console.error("Verification email delivery failed.", { code: error instanceof Error ? error.message : "UNKNOWN_EMAIL_ERROR" });
-      return safeError(res, 502, "Your account was created, but the verification email could not be sent. Request another verification email.");
-    }
-    res.status(201).json({ message: "Account created. Check your inbox to verify your email before signing in." });
+    res.status(201).json({ message: "Account created. You can now sign in." });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return safeError(res, 409, "An account with this email already exists.");
     if (error instanceof Prisma.PrismaClientInitializationError) return dbUnavailable(res, error);
     throw error;
   }
-}));
-app.post("/api/auth/verify-email", authLimiter, asyncRoute(async (req, res) => {
-  const input = parseBody(tokenSchema, req, res);
-  if (!input) return;
-  const record = await prisma.accountToken.findFirst({ where: { tokenHash: hashToken(input.token), purpose: "EMAIL_VERIFICATION", expiresAt: { gt: new Date() } }, include: { user: true } });
-  if (!record) return safeError(res, 400, "This verification link is invalid or expired. Request a new one.");
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({ where: { id: record.userId }, data: { emailVerifiedAt: new Date() } });
-    await tx.accountToken.deleteMany({ where: { userId: record.userId, purpose: "EMAIL_VERIFICATION" } });
-  });
-  await createSession(record.userId, res);
-  res.json({ user: { id: record.user.id, email: record.user.email, role: record.user.role } });
-}));
-app.post("/api/auth/resend-verification", authLimiter, asyncRoute(async (req, res) => {
-  const body = z.object({ email: emailSchema, returnTo: returnToSchema }).safeParse(req.body);
-  if (!body.success) return safeError(res, 400, "Enter a valid email address.");
-  if (!emailConfigured()) return safeError(res, 503, "Email delivery is not configured.");
-  const user = await prisma.user.findUnique({ where: { email: body.data.email } });
-  if (user && !user.emailVerifiedAt) {
-    await prisma.accountToken.deleteMany({ where: { userId: user.id, purpose: "EMAIL_VERIFICATION" } });
-    const token = await createAccountToken(user.id, "EMAIL_VERIFICATION");
-    const verificationUrl = `${appBaseUrl}/verify-email?token=${encodeURIComponent(token)}&returnTo=${encodeURIComponent(body.data.returnTo)}`;
-    try {
-      await sendEmail(user.email, "Verify your email address", `<p><a href="${verificationUrl}">Verify your email address</a> to finish setting up your account.</p><p>This link expires in 24 hours.</p>`);
-    } catch (error) {
-      console.error("Verification email delivery failed.", { code: error instanceof Error ? error.message : "UNKNOWN_EMAIL_ERROR" });
-      return safeError(res, 502, "The verification email could not be sent. Please try again later.");
-    }
-  }
-  res.status(202).json({ message: "If an unverified account exists for that email, a verification link has been sent." });
 }));
 app.post("/api/auth/forgot-password", authLimiter, asyncRoute(async (req, res) => {
   const body = z.object({ email: emailSchema }).safeParse(req.body);
@@ -435,7 +399,9 @@ app.post("/api/auth/login", authLimiter, asyncRoute(async (req, res) => {
   if (!input) return;
   const user = await prisma.user.findUnique({ where: { email: input.email } });
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) return safeError(res, 401, "Email or password is incorrect.");
-  if (!user.emailVerifiedAt) return safeError(res, 403, "Verify your email before signing in.");
+  if (!user.emailVerifiedAt) {
+    await prisma.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+  }
   await createSession(user.id, res);
   res.json({ user: { id: user.id, email: user.email, role: user.role } });
 }));

@@ -62,7 +62,7 @@ The frontend runs at `http://localhost:5173`; Vite proxies `/api` to `http://loc
 | `APP_BASE_URL` | Exact frontend origin accepted by CORS and browser mutation-origin checks |
 | `API_PORT` | Express API listen port |
 | `ADMIN_BOOTSTRAP_EMAIL` / `ADMIN_BOOTSTRAP_PASSWORD` | Optional one-time administrator creation during seeding |
-| `EMAIL_PROVIDER_API_KEY` / `EMAIL_FROM` | Resend API credentials for verification/reset emails and booking notifications |
+| `EMAIL_PROVIDER_API_KEY` / `EMAIL_FROM` | Resend API credentials for password reset emails and booking notifications |
 | `ADMIN_NOTIFICATION_EMAIL` | Optional destination for new inquiry notifications |
 | `STORAGE_*` | Reserved for private S3-compatible object storage; uploads/downloads are not implemented |
 | `RAZORPAY_*` / `STRIPE_*` | Reserved for payment integration; checkout and payment verification are not implemented |
@@ -77,7 +77,7 @@ Implemented route groups:
 
 - Public: `GET /api/health`, `/api/projects`, `/api/projects/:slug`, `/api/services`, `/api/services/:slug`, `/api/products`, `/api/products/:slug`, `/api/site-settings/public`
 - Inquiries: authenticated `POST /api/bookings`, public `POST /api/contact`
-- Authentication: `POST /api/auth/register`, `/api/auth/verify-email`, `/api/auth/resend-verification`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `GET /api/auth/me`
+- Authentication: `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password`, `GET /api/auth/me`. Registration records `emailVerifiedAt` in the database; email verification is not required.
 - Client: dashboard/projects/project detail/proposals/proposal accept or reject/orders
 - Admin: dashboard, paginated bookings, validated booking status change
 

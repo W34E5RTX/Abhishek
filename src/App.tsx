@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Asterisk, BadgeCheck, BriefcaseBusiness,
-  Check, Code2, Layers3, Menu, MessageCircle, PenTool, Plus, Server,
-  ShoppingBag, Sparkles, X,
+  Check, ClipboardList, Code2, CreditCard, FileText, FolderKanban, FolderLock, Layers3, LayoutDashboard,
+  Menu, MessageCircle, PenTool, Plus, Server, ShoppingBag, Sparkles, X,
 } from "lucide-react";
 import { capabilities, products, projects, services } from "./content";
 import { bookingSchema, bookingStepSchemas, contactFormSchema } from "./bookingValidation";
@@ -19,8 +18,8 @@ import {
 const serviceIcons = [Code2, Server, Layers3, PenTool, ShoppingBag, Sparkles];
 const navLinks = [["Home", "/"], ["About", "/about"], ["Projects", "/projects"], ["Services", "/services"], ["Products", "/products"], ["Contact", "/contact"]];
 const canonicalOrigin = "https://abhishek-virid-beta.vercel.app";
-const homeDescription = "Abhishek Sharma is a web developer and software engineer in Dehradun, India, building React websites, full-stack applications, APIs, and digital products.";
-const defaultKeywords = "Abhishek Sharma, Abhishek Sharma web developer, web developer in India, React developer, full-stack developer, website development";
+const homeDescription = "Abhishek Sharma is a CEO, web developer, and software engineer in Dehradun, India, building modern websites, full-stack apps, APIs, and digital products.";
+const defaultKeywords = "Abhishek Sharma CEO, CEO and web developer in Dehradun, web developer in India, React developer, full-stack developer, software engineer";
 
 function ensureMeta(selector: string, attributes: Record<string, string>): HTMLMetaElement {
   const existing = document.querySelector<HTMLMetaElement>(selector);
@@ -35,13 +34,29 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const progressRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const updateScroll = () => setScrolled(window.scrollY > 12);
+    let frame = 0;
+    const updateScroll = () => {
+      setScrolled(window.scrollY > 12);
+      if (location.pathname !== "/" || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollableHeight > 0 ? window.scrollY / scrollableHeight : 0;
+        progressRef.current?.style.setProperty("--scroll-progress", String(Math.min(1, Math.max(0, progress))));
+      });
+    };
     updateScroll();
     window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => window.removeEventListener("scroll", updateScroll);
-  }, []);
-  return <header className={`header ${scrolled ? "header-scrolled" : ""}`}>
+    return () => {
+      window.removeEventListener("scroll", updateScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [location.pathname]);
+  return <>
+    {location.pathname === "/" && <div className="scroll-progress" aria-hidden="true"><span ref={progressRef} /></div>}
+    <header className={`header ${scrolled ? "header-scrolled" : ""}`}>
     <div className="nav-wrap">
       <Link className="brand" to="/" aria-label="Abhishek Sharma home"><span className="brand-mark">a<span>.</span></span><span>abhishek<span className="brand-muted">sharma</span></span></Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navLinks.map(([label, url]) => <NavLink end={url === "/"} key={url} to={url} className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}>{label}</NavLink>)}</nav>
@@ -50,11 +65,12 @@ function Header() {
     </div>
     {menuOpen && <nav className="mobile-nav" aria-label="Mobile navigation">{navLinks.map(([label, url]) => <Link key={url} to={url} onClick={() => setMenuOpen(false)}>{label}<ArrowUpRight size={15} /></Link>)}<Link to="/login" onClick={() => setMenuOpen(false)}>Client login<ArrowUpRight size={15} /></Link><Link className="mobile-book" to="/book" onClick={() => setMenuOpen(false)}>Book a project<ArrowUpRight size={15} /></Link></nav>}
     <span className="route-announcer" aria-live="polite">{location.pathname}</span>
-  </header>;
+    </header>
+  </>;
 }
 
 function Footer() {
-  return <footer className="footer"><div className="footer-main"><div className="footer-brand-col"><Link className="brand" to="/"><span className="brand-mark">a<span>.</span></span><span>abhishek<span className="brand-muted">sharma</span></span></Link><p>Thoughtful software, built with care.</p><Link to="/contact">Send a message <ArrowUpRight size={14} /></Link><p className="footer-config-note">Contact and social profiles are not configured yet.</p></div><div className="footer-links"><div><span className="footer-label">EXPLORE</span><Link to="/about">About</Link><Link to="/projects">Projects</Link><Link to="/services">Services</Link></div><div><span className="footer-label">MORE</span><Link to="/products">Products</Link><Link to="/book">Book a project</Link><Link to="/contact">Contact</Link></div><div><span className="footer-label">POLICIES</span><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of service</Link><Link to="/refund-policy">Refund policy</Link></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Abhishek Sharma. All rights reserved.</span><span>Designed with intention <Asterisk size={15} /></span></div></footer>;
+  return <footer className="footer"><div className="footer-main"><div className="footer-brand-col"><Link className="brand" to="/"><span className="brand-mark">a<span>.</span></span><span>abhishek<span className="brand-muted">sharma</span></span></Link><p>Thoughtful software, built with care.</p><Link to="/contact">Send a message <ArrowUpRight size={14} /></Link><p className="footer-config-note">Contact and social profiles are not configured yet.</p></div><div className="footer-links"><div><span className="footer-label">EXPLORE</span><Link to="/about">About</Link><Link to="/projects">Projects</Link><Link to="/services">Services</Link></div><div><span className="footer-label">MORE</span><Link to="/products">Products</Link><Link to="/book">Book a project</Link><Link to="/contact">Contact</Link></div><div><span className="footer-label">POLICIES</span><Link to="/privacy">Privacy policy</Link><Link to="/terms">Terms of service</Link><Link to="/refund-policy">Refund policy</Link></div></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Abhishek Sharma. All rights reserved.</span></div></footer>;
 }
 
 function Eyebrow({ children }: { children: React.ReactNode }) { return <div className="eyebrow"><span className="eyebrow-dot" />{children}</div>; }
@@ -62,8 +78,24 @@ function SectionHeading({ eyebrow, title, text, action }: { eyebrow: string; tit
   return <div className="section-heading"><div><Eyebrow>{eyebrow}</Eyebrow><h2>{title}</h2>{text && <p>{text}</p>}</div>{action}</div>;
 }
 function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const reduceMotion = useReducedMotion();
-  return <motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.12 }} transition={{ duration: reduceMotion ? 0 : 0.48, ease: "easeOut" }}>{children}</motion.div>;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (!("IntersectionObserver" in window)) {
+      element.classList.add("reveal-visible");
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        element.classList.add("reveal-visible");
+        observer.unobserve(element);
+      }
+    }, { threshold: 0.12 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={`reveal ${className}`}>{children}</div>;
 }
 function CTA({ compact = false }: { compact?: boolean }) {
   return <section className={`cta-section ${compact ? "cta-compact" : ""}`}><div className="cta-glow" /><Eyebrow>A GOOD PLACE TO START</Eyebrow><h2>Have an idea?<br /><span>Let’s build it.</span></h2><p>Tell me what you’re planning. I’ll help turn the idea into a practical development plan.</p><div className="button-row"><Link className="button button-primary" to="/book">Book a project <ArrowUpRight size={16} /></Link><Link className="button button-quiet" to="/contact">Contact me <ArrowRight size={16} /></Link></div></section>;
@@ -71,11 +103,23 @@ function CTA({ compact = false }: { compact?: boolean }) {
 
 function Home() {
   const publicProjects = usePublicRecords("/api/projects", publicProjectsSchema);
+  const pointerGlowRef = useRef<HTMLDivElement>(null);
+  const movePointerGlow = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const glow = pointerGlowRef.current;
+    if (!glow) return;
+    glow.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+    glow.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
+    glow.classList.add("pointer-glow-visible");
+  };
+  const hidePointerGlow = () => pointerGlowRef.current?.classList.remove("pointer-glow-visible");
   return <>
     <main>
-      <section className="hero page-shell">
-        <div className="hero-copy"><Eyebrow>WEB DEVELOPER <span className="eyebrow-sep">•</span> SOFTWARE ENGINEER</Eyebrow><h1>Abhishek Sharma<br /><span className="gradient-text">Web Developer.</span></h1><p className="hero-lede">I’m Abhishek Sharma, a web developer focused on building modern websites, full-stack applications, SaaS platforms, and digital products that solve real problems.</p><div className="button-row"><Link className="button button-primary" to="/book">Start a project <ArrowUpRight size={16} /></Link><Link className="button button-outline" to="/projects">Explore my work <ArrowRight size={16} /></Link></div><Link className="hero-products-link" to="/products">Or explore digital products <ArrowDownRight size={15} /></Link></div>
-        <div className="hero-art" aria-label="Abstract, configurable profile image placeholder"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-image-placeholder"><div className="placeholder-grid" /><div className="profile-initials">AS<span>.</span></div><div className="image-caption">YOUR PORTRAIT<br />GOES HERE</div></div><div className="hero-code-card"><span className="code-dots"><i /><i /><i /></span><code><span className="code-purple">const</span> idea = <span className="code-green">"build"</span>;<br /><span className="code-purple">const</span> result = <span className="code-blue">create</span>(idea);<br /><span className="code-comment">// one thoughtful step at a time</span></code></div><div className="floating-label"><span className="availability-dot" />Building useful things</div></div>
+      <section className="hero page-shell" onPointerMove={movePointerGlow} onPointerLeave={hidePointerGlow}>
+        <div ref={pointerGlowRef} className="hero-pointer-glow" aria-hidden="true" />
+        <div className="hero-copy"><Eyebrow>CEO <span className="eyebrow-sep">•</span> WEB DEVELOPER <span className="eyebrow-sep">•</span> SOFTWARE ENGINEER</Eyebrow><h1>Abhishek Sharma<br /><span className="gradient-text">CEO &amp; Web Developer.</span></h1><p className="hero-lede">I’m Abhishek Sharma, a CEO, web developer, and software engineer focused on building modern websites, full-stack applications, SaaS platforms, and digital products that solve real problems.</p><div className="button-row"><Link className="button button-primary" to="/book">Start a project <ArrowUpRight size={16} /></Link><Link className="button button-outline" to="/projects">Explore my work <ArrowRight size={16} /></Link></div><Link className="hero-products-link" to="/products">Or explore digital products <ArrowDownRight size={15} /></Link></div>
+        <div className="hero-art"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-profile-photo"><img src="/images/abhishek-sharma.jpeg" alt="Portrait of Abhishek Sharma" fetchPriority="high" /></div><div className="hero-code-card"><span className="code-dots"><i /><i /><i /></span><code><span className="code-purple">const</span> idea = <span className="code-green">"build"</span>;<br /><span className="code-purple">const</span> result = <span className="code-blue">create</span>(idea);<br /><span className="code-comment">// one thoughtful step at a time</span></code></div><div className="floating-label"><span className="availability-dot" />Building useful things</div></div>
         <div className="hero-scroll"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></div>
       </section>
       <section className="capability-band"><div className="page-shell capability-inner"><span className="capability-label">WHAT I CAN HELP WITH</span><div className="capability-list">{capabilities.map((item) => <span key={item}><Check size={13} />{item}</span>)}</div></div></section>
@@ -129,7 +173,68 @@ function PageIntro({ eyebrow, title, text }: { eyebrow: string; title: React.Rea
 }
 function About() {
   const groups = [["Frontend", "HTML", "CSS", "JavaScript", "TypeScript", "React", "Next.js"], ["Backend", "Node.js", "Express.js", "REST APIs"], ["Databases", "MongoDB", "PostgreSQL", "MySQL"], ["Tools", "Git", "GitHub", "Vite", "Netlify", "Vercel"]];
-  return <main><PageIntro eyebrow="ABHISHEK SHARMA · WEB DEVELOPER & SOFTWARE ENGINEER" title={<>Turning Requirements Into<br /><span className="heading-muted">Useful Experiences.</span></>} text="I'm Abhishek Sharma, a web developer passionate about building modern, user-friendly websites and software applications. I focus on creating responsive interfaces, reliable backend systems, and digital experiences that combine clean code with thoughtful design." /><section className="section page-shell about-grid"><div className="about-photo"><div className="profile-initials">AS<span>.</span></div><span>PROFILE IMAGE PLACEHOLDER</span></div><div className="about-copy"><Eyebrow>THE PERSON BEHIND THE CODE</Eyebrow><p>From portfolio websites to full-stack applications and SaaS products, I enjoy transforming ideas into practical digital solutions.</p><div className="profile-facts"><div><span>BASED IN</span><strong>Dehradun, Uttarakhand, India</strong></div><div><span>EDUCATION</span><strong>Diploma in IT · B.Tech CSE</strong></div><div><span>FOCUS</span><strong>Web Development &amp; Software Engineering</strong></div></div><Link className="button button-primary" to="/book">Let’s work together <ArrowUpRight size={16} /></Link></div></section><section className="section section-tinted"><div className="page-shell"><SectionHeading eyebrow="TOOLS OF THE TRADE" title={<>A practical toolkit,<br /><span className="heading-muted">always evolving.</span></>} text="Skills and technologies shown here are configurable profile information; only keep the ones that accurately represent your experience." /><div className="skill-grid">{groups.map(([title, ...items]) => <article className="skill-card" key={title}><span>{title}</span><div>{items.map((item) => <span className="tag" key={item}>{item}</span>)}</div></article>)}</div></div></section><section className="section page-shell"><SectionHeading eyebrow="HOW I APPROACH THE WORK" title={<>Strong foundations.<br /><span className="heading-muted">Thoughtful outcomes.</span></>} /><div className="values-grid">{[["Problem solving", "Start by understanding the actual problem, not only the requested feature."], ["Maintainable code", "Favor clear structure and reliable foundations that are easier to extend."], ["User focused", "Make useful, accessible experiences that work across devices."], ["Continuous learning", "Stay curious and choose tools that fit the problem at hand."]].map(([title, text], i) => <article className="value-card" key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></article>)}</div></section><CTA compact /></main>;
+  return (
+    <main>
+      <PageIntro
+        eyebrow="ABHISHEK SHARMA · CEO · WEB DEVELOPER & SOFTWARE ENGINEER"
+        title={<>Turning Requirements Into<br /><span className="heading-muted">Useful Experiences.</span></>}
+        text="I'm Abhishek Sharma, a CEO, web developer, and software engineer focused on building modern, user-friendly websites and software applications. I create responsive interfaces, reliable backend systems, and digital experiences that combine clean code with thoughtful design."
+      />
+      <section className="section page-shell about-grid">
+        <div className="about-photo">
+          <img className="about-profile-image" src="/images/abhishek-sharma.jpeg" alt="Portrait of Abhishek Sharma" loading="lazy" />
+        </div>
+        <div className="about-copy">
+          <Eyebrow>THE PERSON BEHIND THE CODE</Eyebrow>
+          <p>From portfolio websites to full-stack applications and SaaS products, I enjoy transforming ideas into practical digital solutions.</p>
+          <div className="profile-facts">
+            <div><span>BASED IN</span><strong>Dehradun, Uttarakhand, India</strong></div>
+            <div><span>EDUCATION</span><strong>Diploma in IT · B.Tech CSE</strong></div>
+            <div><span>FOCUS</span><strong>Web Development &amp; Software Engineering</strong></div>
+          </div>
+          <Link className="button button-primary" to="/book">Let’s work together <ArrowUpRight size={16} /></Link>
+        </div>
+      </section>
+      <section className="section section-tinted">
+        <div className="page-shell">
+          <SectionHeading
+            eyebrow="TOOLS OF THE TRADE"
+            title={<>A practical toolkit,<br /><span className="heading-muted">always evolving.</span></>}
+            text="Skills and technologies shown here are configurable profile information; only keep the ones that accurately represent your experience."
+          />
+          <div className="skill-grid">
+            {groups.map(([title, ...items]) => (
+              <article className="skill-card" key={title}>
+                <span>{title}</span>
+                <div>{items.map((item) => <span className="tag" key={item}>{item}</span>)}</div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="section page-shell">
+        <SectionHeading
+          eyebrow="HOW I APPROACH THE WORK"
+          title={<>Strong foundations.<br /><span className="heading-muted">Thoughtful outcomes.</span></>}
+        />
+        <div className="values-grid">
+          {[
+            ["Problem solving", "Start by understanding the actual problem, not only the requested feature."],
+            ["Maintainable code", "Favor clear structure and reliable foundations that are easier to extend."],
+            ["User focused", "Make useful, accessible experiences that work across devices."],
+            ["Continuous learning", "Stay curious and choose tools that fit the problem at hand."],
+          ].map(([title, text], index) => (
+            <article className="value-card" key={title}>
+              <span>0{index + 1}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <CTA compact />
+    </main>
+  );
 }
 
 function ProjectsPage() {
@@ -296,32 +401,12 @@ function AuthPage({ register = false }: { register?: boolean }) {
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setStatus("Checking your account…");
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    try { const response = await fetch(`/api/auth/${register ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(register ? { ...values, returnTo } : values) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Authentication is not available."); if (register) setStatus(data.message); else { setStatus("Signed in."); navigate(returnTo); } }
+    try { const response = await fetch(`/api/auth/${register ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(values) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Authentication is not available."); if (register) setStatus(data.message); else { setStatus("Signed in."); navigate(returnTo); } }
     catch (error) { setStatus(error instanceof Error ? error.message : "Unable to authenticate. Please try again."); }
   };
   const loginUrl = `/login?returnTo=${encodeURIComponent(returnTo)}`;
   const registerUrl = `/register?returnTo=${encodeURIComponent(returnTo)}`;
-  return <main className="auth-page page-shell"><div className="auth-panel"><Link className="back-link" to="/"><ArrowLeft size={15} /> Back to website</Link><Eyebrow>CLIENT PORTAL</Eyebrow><h1>{register ? "Create your account." : "Welcome back."}</h1><p>{register ? "Create an account to keep project updates and proposals in one place. Email verification is required." : returnTo.startsWith("/book") ? "Sign in or create an account to continue with your project inquiry." : "Sign in to view your projects, proposals, and updates."}</p><form onSubmit={submit} className="contact-form">{register && <label>Full name<input name="name" autoComplete="name" required minLength={2} /></label>}<label>Email address<input type="email" name="email" autoComplete="email" required /></label><label>Password<input type="password" name="password" autoComplete={register ? "new-password" : "current-password"} minLength={10} required /></label><button className="button button-primary button-full">{register ? "Create account" : "Sign in"} <ArrowRight size={15} /></button></form>{status && <p className="form-status" role="status">{status}</p>}{!register && <p className="auth-switch"><Link to="/forgot-password">Forgot your password?</Link></p>}{register && <p className="auth-switch"><Link to={`/verify-email?returnTo=${encodeURIComponent(returnTo)}`}>Resend verification email</Link></p>}<p className="auth-switch">{register ? "Already have an account?" : "New to the client portal?"} <Link to={register ? loginUrl : registerUrl}>{register ? "Sign in" : "Create an account"}</Link></p></div></main>;
-}
-function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
-  const returnTo = safeReturnTo(searchParams.get("returnTo"));
-  const [status, setStatus] = useState(token ? "Verifying your email…" : "");
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!token) return;
-    let active = true;
-    apiRequest<{ user: { id: string } }>("/api/auth/verify-email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }).then(() => { if (active) setStatus("Email verified. Your account is ready."); }).catch((failure: unknown) => { if (active) setError(failure instanceof Error ? failure.message : "Email verification failed."); });
-    return () => { active = false; };
-  }, [token]);
-  const resend = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); setError(""); setStatus("Sending…");
-    const email = new FormData(event.currentTarget).get("email");
-    try { const result = await apiRequest<{ message: string }>("/api/auth/resend-verification", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, returnTo }) }); setStatus(result.message); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to send a verification email."); setStatus(""); }
-  };
-  return <main className="auth-page page-shell"><div className="auth-panel"><Eyebrow>EMAIL VERIFICATION</Eyebrow><h1>Verify your email.</h1><p>Verify the email address on your account to access the client portal.</p>{!token && <form onSubmit={resend} className="contact-form"><label>Email address<input type="email" name="email" required /></label><button className="button button-primary button-full">Send verification link</button></form>}{status && <p className="form-status" role="status">{status}</p>}{error && <p className="form-error" role="alert">{error}</p>}{status.startsWith("Email verified.") && <Link className="button button-primary button-full" to={returnTo}>Continue <ArrowRight size={14} /></Link>}<Link className="text-link" to={`/login?returnTo=${encodeURIComponent(returnTo)}`}>Go to sign in <ArrowRight size={14} /></Link></div></main>;
+  return <main className="auth-page page-shell"><div className="auth-panel"><Link className="back-link" to="/"><ArrowLeft size={15} /> Back to website</Link><Eyebrow>CLIENT PORTAL</Eyebrow><h1>{register ? "Create your account." : "Welcome back."}</h1><p>{register ? "Create an account to keep project updates and proposals in one place. Email verification is not required." : returnTo.startsWith("/book") ? "Sign in or create an account to continue with your project inquiry." : "Sign in to view your projects, proposals, and updates."}</p><form onSubmit={submit} className="contact-form">{register && <label>Full name<input name="name" autoComplete="name" required minLength={2} /></label>}<label>Email address<input type="email" name="email" autoComplete="email" required /></label><label>Password<input type="password" name="password" autoComplete={register ? "new-password" : "current-password"} minLength={10} required /></label><button className="button button-primary button-full">{register ? "Create account" : "Sign in"} <ArrowRight size={15} /></button></form>{status && <p className="form-status" role="status">{status}</p>}{!register && <p className="auth-switch"><Link to="/forgot-password">Forgot your password?</Link></p>}<p className="auth-switch">{register ? "Already have an account?" : "New to the client portal?"} <Link to={register ? loginUrl : registerUrl}>{register ? "Sign in" : "Create an account"}</Link></p></div></main>;
 }
 function ForgotPasswordPage() {
   const [status, setStatus] = useState("");
@@ -360,6 +445,7 @@ async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
 }
 function DataFeedback({ loading, error }: { loading: boolean; error: string }) {
   if (loading) return <div className="data-feedback" role="status">Loading account data…</div>;
+  if (error === "Sign in to continue.") return <div className="data-feedback data-error" role="alert"><Link to="/login">Sign in</Link> to view your account information.</div>;
   if (error) return <div className="data-feedback data-error" role="alert">{error} <Link to="/login">Sign in</Link> or check the API setup.</div>;
   return null;
 }
@@ -436,7 +522,9 @@ function ClientPortalData() {
   const location = useLocation();
   const path = location.pathname;
   const projectId = path.startsWith("/dashboard/projects/") ? path.slice("/dashboard/projects/".length) : "";
-  const url = projectId ? `/api/client/projects/${encodeURIComponent(projectId)}` : path === "/dashboard/projects" ? "/api/client/projects" : path === "/dashboard/proposals" ? "/api/client/proposals" : path === "/dashboard/payments" || path === "/dashboard/orders" ? "/api/client/orders" : path === "/dashboard/files" ? "/api/client/downloads" : "/api/client/dashboard";
+  const isFiles = path === "/dashboard/files";
+  const downloadsUnavailableMessage = "Secure downloads are unavailable until private object storage and verified purchase flows are configured.";
+  const url = projectId ? `/api/client/projects/${encodeURIComponent(projectId)}` : path === "/dashboard/projects" ? "/api/client/projects" : path === "/dashboard/proposals" ? "/api/client/proposals" : path === "/dashboard/payments" || path === "/dashboard/orders" ? "/api/client/orders" : isFiles ? "/api/client/downloads" : "/api/client/dashboard";
   const [data, setData] = useState<PortalStats | ClientProjectRecord | ClientProjectRecord[] | ClientProposal[] | ClientOrder[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -459,20 +547,29 @@ function ClientPortalData() {
   const isProjectDetail = Boolean(projectId);
   const isProposals = path === "/dashboard/proposals";
   const isOrders = path === "/dashboard/payments" || path === "/dashboard/orders";
+  if (isFiles && error === downloadsUnavailableMessage) return <div className="data-feedback" role="status">Secure downloads aren’t available yet. Private storage and verified purchase flows must be configured before project files can be provided.</div>;
   return <><DataFeedback loading={loading} error={error} />{notice && <p className="form-status" role="status">{notice}</p>}
     {!loading && !error && path === "/dashboard" && data && !Array.isArray(data) && "projects" in data && <div className="dashboard-cards">{[["01", "Projects", data.projects], ["02", "Pending proposals", data.pendingProposals], ["03", "Orders", data.orders]].map(([number, title, count]) => <div className="dashboard-card" key={title}><span>{number}</span><div><h3>{title}</h3><p>{count} recorded for your account</p></div></div>)}</div>}
     {!loading && !error && isProjects && Array.isArray(data) && <div className="portal-list">{(data as ClientProjectRecord[]).map((project) => <article className="portal-row" key={project.id}><div><h3>{project.title}</h3><p>Status: {project.status.replaceAll("_", " ")}</p>{project.milestones.map((milestone) => <span className="tag" key={milestone.id}>{milestone.title}: {milestone.status.replaceAll("_", " ")}</span>)}</div><Link to={`/dashboard/projects/${project.id}`} className="text-link">Project details <ArrowUpRight size={14} /></Link></article>)}{data.length === 0 && <div className="data-feedback">No projects are linked to your account yet.</div>}</div>}
     {!loading && !error && isProjectDetail && data && !Array.isArray(data) && "milestones" in data && <article className="portal-row project-portal-detail"><div><h2>{data.title}</h2><p>Status: {data.status.replaceAll("_", " ")}</p><h3>Milestones</h3>{data.milestones.map((milestone) => <p key={milestone.id}>{milestone.title} — {milestone.status.replaceAll("_", " ")}</p>)}<h3>Updates</h3>{data.updates.map((update) => <p key={update.id}>{new Date(update.createdAt).toLocaleDateString()}: {update.message}</p>)}</div></article>}
     {!loading && !error && isProposals && Array.isArray(data) && <div className="portal-list">{(data as ClientProposal[]).map((proposal) => <article className="portal-row" key={proposal.id}><div><h3>{proposal.reference}</h3><p>{proposal.scope}</p><strong>{proposal.currency} {proposal.amount}</strong><p>{proposal.acceptedAt ? "Accepted" : proposal.rejectedAt ? "Declined" : proposal.validUntil ? `Valid until ${new Date(proposal.validUntil).toLocaleDateString()}` : "Awaiting your response"}</p></div>{!proposal.acceptedAt && !proposal.rejectedAt && <div className="button-row"><button className="button button-outline" onClick={() => void respondToProposal(proposal.id, "reject")}>Decline</button><button className="button button-primary" onClick={() => void respondToProposal(proposal.id, "accept")}>Accept proposal <Check size={14} /></button></div>}</article>)}{data.length === 0 && <div className="data-feedback">There are no proposals for your account.</div>}</div>}
     {!loading && !error && isOrders && Array.isArray(data) && <div className="portal-list">{(data as ClientOrder[]).map((order) => <article className="portal-row" key={order.id}><div><h3>Order {order.reference}</h3><p>{order.items.map((item) => item.product.title).join(", ")}</p><p>Status: {order.status.replaceAll("_", " ")} · {new Date(order.createdAt).toLocaleDateString()}</p><strong>{order.currency} {order.total}</strong></div><span>{order.payments.map((payment) => payment.status).join(", ") || "No payment recorded"}</span></article>)}{data.length === 0 && <div className="data-feedback">No orders or payments are recorded for your account.</div>}</div>}
-    {!loading && !error && path === "/dashboard/files" && <div className="data-feedback">Files are only exposed through verified project access and short-lived secure links. No files are available in this environment.</div>}
   </>;
 }
 function DashboardPage({ admin = false }: { admin?: boolean }) {
   const location = useLocation();
   const adminBookings = admin && location.pathname === "/admin/bookings";
-  const adminNav = [["Overview", "/admin"], ["Bookings", "/admin/bookings"]];
-  const clientNav = [["Overview", "/dashboard"], ["Projects", "/dashboard/projects"], ["Proposals", "/dashboard/proposals"], ["Payments", "/dashboard/payments"], ["Files", "/dashboard/files"]];
+  const adminNav = [
+    { label: "Overview", path: "/admin", Icon: LayoutDashboard },
+    { label: "Bookings", path: "/admin/bookings", Icon: ClipboardList },
+  ];
+  const clientNav = [
+    { label: "Overview", path: "/dashboard", Icon: LayoutDashboard },
+    { label: "Projects", path: "/dashboard/projects", Icon: FolderKanban },
+    { label: "Proposals", path: "/dashboard/proposals", Icon: FileText },
+    { label: "Payments", path: "/dashboard/payments", Icon: CreditCard },
+    { label: "Files", path: "/dashboard/files", Icon: FolderLock },
+  ];
   const isAdmin = admin;
   const pageTitle = adminBookings ? "Booking requests." : isAdmin ? "Platform overview." : location.pathname === "/dashboard/projects" ? "Your projects." : location.pathname === "/dashboard/proposals" ? "Your proposals." : location.pathname === "/dashboard/files" ? "Project files." : location.pathname === "/dashboard/payments" ? "Order & payment history." : "Your workspace.";
   const [stats, setStats] = useState<{ inquiries: number; newInquiries: number; activeProjects: number; pendingProposals: number; orders: number; successfulPaymentCount: number } | null>(null);
@@ -484,7 +581,7 @@ function DashboardPage({ admin = false }: { admin?: boolean }) {
     apiRequest<typeof stats>("/api/admin/dashboard").then((result) => { if (active) setStats(result); }).catch((failure: unknown) => { if (active) setError(failure instanceof Error ? failure.message : "Admin information could not be loaded."); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [isAdmin, adminBookings]);
-  return <main className="dashboard-page page-shell"><div className="dashboard-top"><div><Eyebrow>{isAdmin ? "ADMINISTRATION" : "CLIENT PORTAL"}</Eyebrow><h1>{pageTitle}</h1><p>{adminBookings ? "Review real inquiries and move them through the validated status workflow." : isAdmin ? "Overview counts are loaded from the database; no sample analytics are shown." : "Your projects, proposals, orders, and updates in one place."}</p></div><Link to="/" className="button button-outline">Back to website <ArrowUpRight size={15} /></Link></div><nav className="portal-nav" aria-label={isAdmin ? "Admin navigation" : "Client dashboard navigation"}>{(isAdmin ? adminNav : clientNav).map(([label, path]) => <NavLink key={path} end to={path}>{label}</NavLink>)}</nav>
+  return <main className="dashboard-page page-shell"><div className="dashboard-top"><div><Eyebrow>{isAdmin ? "ADMINISTRATION" : "CLIENT PORTAL"}</Eyebrow><h1>{pageTitle}</h1><p>{adminBookings ? "Review real inquiries and move them through the validated status workflow." : isAdmin ? "Overview counts are loaded from the database; no sample analytics are shown." : "Your projects, proposals, orders, and updates in one place."}</p></div><Link to="/" className="button button-outline">Back to website <ArrowUpRight size={15} /></Link></div><nav className="portal-nav" aria-label={isAdmin ? "Admin navigation" : "Client dashboard navigation"}>{(isAdmin ? adminNav : clientNav).map(({ label, path, Icon }) => <NavLink key={path} end to={path}><Icon size={15} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>
     {adminBookings ? <><div className="subpage-heading"><Eyebrow>INQUIRIES</Eyebrow><h2>Project requests</h2></div><AdminBookings /></> : isAdmin ? <><DataFeedback loading={loading} error={error} />{stats && !error && <div className="dashboard-cards">{[["01", "All inquiries", stats.inquiries], ["02", "New inquiries", stats.newInquiries], ["03", "Active projects", stats.activeProjects], ["04", "Pending proposals", stats.pendingProposals], ["05", "Product orders", stats.orders], ["06", "Verified payments", stats.successfulPaymentCount]].map(([number, title, count]) => <div className="dashboard-card" key={title}><span>{number}</span><div><h3>{title}</h3><p>{count} recorded</p></div></div>)}</div>}<Link className="button button-primary admin-bookings-link" to="/admin/bookings">Review inquiries <ArrowRight size={15} /></Link></> : <ClientPortalData />}
   </main>;
 }
@@ -499,11 +596,10 @@ function NotFound() { return <main className="not-found page-shell"><span>404</s
 
 export default function App() {
   const location = useLocation();
-  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    const privateRoute = /^\/(dashboard|admin|login|register|verify-email|forgot-password|reset-password|orders|downloads|checkout|cart|book|booking-success|privacy|terms|service-agreement|product-license|payment-policy|refund-policy)(\/|$)/.test(location.pathname);
-    const titleForPath = location.pathname === "/" ? "Abhishek Sharma | Web Developer & Software Engineer"
-      : location.pathname === "/about" ? "About Abhishek Sharma | Web Developer & Software Engineer"
+    const privateRoute = /^\/(dashboard|admin|login|register|forgot-password|reset-password|orders|downloads|checkout|cart|book|booking-success|privacy|terms|service-agreement|product-license|payment-policy|refund-policy)(\/|$)/.test(location.pathname);
+    const titleForPath = location.pathname === "/" ? "Abhishek Sharma | CEO, Web Developer & Software Engineer"
+      : location.pathname === "/about" ? "About Abhishek Sharma | CEO & Web Developer"
       : location.pathname.startsWith("/projects/") ? `${projects.find((item) => item.slug === location.pathname.split("/").pop())?.title ?? "Project"} — Abhishek Sharma`
       : location.pathname === "/projects" ? "Projects — Abhishek Sharma"
       : location.pathname.startsWith("/services/") ? `${services.find((item) => item.slug === location.pathname.split("/").pop())?.title ?? "Service"} — Abhishek Sharma`
@@ -515,7 +611,7 @@ export default function App() {
     const descriptionForPath = location.pathname === "/"
       ? homeDescription
       : location.pathname === "/about"
-        ? "Learn about Abhishek Sharma, a web developer and software engineer focused on building useful, accessible websites and full-stack applications."
+        ? "Learn about Abhishek Sharma, a CEO, web developer, and software engineer building useful, accessible websites and full-stack applications."
         : location.pathname === "/projects"
           ? "Explore web development and software project concepts in Abhishek Sharma's developer portfolio, including React, full-stack, and API work."
           : location.pathname === "/services"
@@ -526,9 +622,9 @@ export default function App() {
                 ? "Contact Abhishek Sharma to discuss a website, React application, API, or full-stack software project."
                 : privateRoute ? "Account and inquiry information for Abhishek Sharma's website." : homeDescription;
     const pageKeywords = location.pathname === "/"
-      ? defaultKeywords + ", software engineer, Dehradun web developer, India software developer"
+      ? defaultKeywords + ", Dehradun web developer, India software developer"
       : location.pathname === "/about"
-        ? "About Abhishek Sharma, Abhishek Sharma developer, web developer, software engineer, React developer"
+        ? "About Abhishek Sharma, Abhishek Sharma CEO, CEO and web developer in Dehradun, software engineer, React developer"
         : location.pathname === "/projects"
           ? "Abhishek Sharma projects, developer portfolio, React projects, web development portfolio, full-stack projects"
           : location.pathname === "/services"
@@ -549,11 +645,11 @@ export default function App() {
     ensureMeta('meta[name="twitter:title"]', { name: "twitter:title" }).content = titleForPath;
     ensureMeta('meta[name="twitter:description"]', { name: "twitter:description" }).content = privateRoute ? "Private account area." : descriptionForPath;
   }, [location.pathname]);
-  return <div className="app"><a className="skip-link" href="#main-content">Skip to main content</a><Header /><AnimatePresence mode="wait"><motion.div id="main-content" tabIndex={-1} key={location.pathname} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.16 }}><Routes>
+  return <div className="app"><a className="skip-link" href="#main-content">Skip to main content</a><Header /><div id="main-content" tabIndex={-1} key={location.pathname}><Routes>
     <Route path="/" element={<Home />} /><Route path="/about" element={<About />} /><Route path="/projects" element={<ProjectsPage />} /><Route path="/projects/:slug" element={<ProjectDetail />} />
     <Route path="/services" element={<ServicesPage />} /><Route path="/services/:serviceSlug" element={<ServiceDetail />} /><Route path="/products" element={<ProductsPage />} /><Route path="/products/:productSlug" element={<ProductDetail />} />
     <Route path="/book" element={<BookingPage />} /><Route path="/book/:serviceSlug" element={<BookingPage />} /><Route path="/booking-success" element={<BookingSuccess />} /><Route path="/contact" element={<Contact />} />
-    <Route path="/login" element={<AuthPage />} /><Route path="/register" element={<AuthPage register />} /><Route path="/verify-email" element={<VerifyEmailPage />} /><Route path="/forgot-password" element={<ForgotPasswordPage />} /><Route path="/reset-password" element={<ResetPasswordPage />} /><Route path="/dashboard/*" element={<DashboardPage />} /><Route path="/admin/*" element={<DashboardPage admin />} />
+    <Route path="/login" element={<AuthPage />} /><Route path="/register" element={<AuthPage register />} /><Route path="/forgot-password" element={<ForgotPasswordPage />} /><Route path="/reset-password" element={<ResetPasswordPage />} /><Route path="/dashboard/*" element={<DashboardPage />} /><Route path="/admin/*" element={<DashboardPage admin />} />
     <Route path="/privacy" element={<PolicyPage />} /><Route path="/terms" element={<PolicyPage />} /><Route path="/service-agreement" element={<PolicyPage />} /><Route path="/product-license" element={<PolicyPage />} /><Route path="/payment-policy" element={<PolicyPage />} /><Route path="/refund-policy" element={<PolicyPage />} /><Route path="*" element={<NotFound />} />
-  </Routes></motion.div></AnimatePresence><Footer /></div>;
+  </Routes></div><Footer /></div>;
 }
