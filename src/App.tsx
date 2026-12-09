@@ -18,8 +18,8 @@ import {
 const serviceIcons = [Code2, Server, Layers3, PenTool, ShoppingBag, Sparkles];
 const navLinks = [["Home", "/"], ["About", "/about"], ["Projects", "/projects"], ["Services", "/services"], ["Products", "/products"], ["Contact", "/contact"]];
 const canonicalOrigin = "https://abhishek-virid-beta.vercel.app";
-const homeDescription = "Abhishek Sharma is a CEO, web developer, and software engineer in Dehradun, India, building modern websites, full-stack apps, APIs, and digital products.";
-const defaultKeywords = "Abhishek Sharma CEO, CEO and web developer in Dehradun, web developer in India, React developer, full-stack developer, software engineer";
+const homeDescription = "Abhishek Sharma is a web developer and software engineer in Dehradun, India, building modern websites, full-stack apps, APIs, and digital products.";
+const defaultKeywords = "Abhishek Sharma web developer in Dehradun, web developer in India, React developer, full-stack developer, software engineer";
 
 function ensureMeta(selector: string, attributes: Record<string, string>): HTMLMetaElement {
   const existing = document.querySelector<HTMLMetaElement>(selector);
@@ -118,7 +118,7 @@ function Home() {
     <main>
       <section className="hero page-shell" onPointerMove={movePointerGlow} onPointerLeave={hidePointerGlow}>
         <div ref={pointerGlowRef} className="hero-pointer-glow" aria-hidden="true" />
-        <div className="hero-copy"><Eyebrow>CEO <span className="eyebrow-sep">•</span> WEB DEVELOPER <span className="eyebrow-sep">•</span> SOFTWARE ENGINEER</Eyebrow><h1>Abhishek Sharma<br /><span className="gradient-text">CEO &amp; Web Developer.</span></h1><p className="hero-lede">I’m Abhishek Sharma, a CEO, web developer, and software engineer focused on building modern websites, full-stack applications, SaaS platforms, and digital products that solve real problems.</p><div className="button-row"><Link className="button button-primary" to="/book">Start a project <ArrowUpRight size={16} /></Link><Link className="button button-outline" to="/projects">Explore my work <ArrowRight size={16} /></Link></div><Link className="hero-products-link" to="/products">Or explore digital products <ArrowDownRight size={15} /></Link></div>
+        <div className="hero-copy"><Eyebrow>WEB DEVELOPER <span className="eyebrow-sep">•</span> SOFTWARE ENGINEER</Eyebrow><h1>Abhishek Sharma<br /><span className="gradient-text">Web Developer &amp; Software Engineer.</span></h1><p className="hero-lede">I’m Abhishek Sharma, a web developer and software engineer focused on building modern websites, full-stack applications, SaaS platforms, and digital products that solve real problems.</p><div className="button-row"><Link className="button button-primary" to="/book">Start a project <ArrowUpRight size={16} /></Link><Link className="button button-outline" to="/projects">Explore my work <ArrowRight size={16} /></Link></div><Link className="hero-products-link" to="/products">Or explore digital products <ArrowDownRight size={15} /></Link></div>
         <div className="hero-art"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-profile-photo"><img src="/images/abhishek-sharma.jpeg" alt="Portrait of Abhishek Sharma" fetchPriority="high" /></div><div className="hero-code-card"><span className="code-dots"><i /><i /><i /></span><code><span className="code-purple">const</span> idea = <span className="code-green">"build"</span>;<br /><span className="code-purple">const</span> result = <span className="code-blue">create</span>(idea);<br /><span className="code-comment">// one thoughtful step at a time</span></code></div><div className="floating-label"><span className="availability-dot" />Building useful things</div></div>
         <div className="hero-scroll"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></div>
       </section>
@@ -176,9 +176,9 @@ function About() {
   return (
     <main>
       <PageIntro
-        eyebrow="ABHISHEK SHARMA · CEO · WEB DEVELOPER & SOFTWARE ENGINEER"
+        eyebrow="ABHISHEK SHARMA · WEB DEVELOPER & SOFTWARE ENGINEER"
         title={<>Turning Requirements Into<br /><span className="heading-muted">Useful Experiences.</span></>}
-        text="I'm Abhishek Sharma, a CEO, web developer, and software engineer focused on building modern, user-friendly websites and software applications. I create responsive interfaces, reliable backend systems, and digital experiences that combine clean code with thoughtful design."
+        text="I'm Abhishek Sharma, a web developer and software engineer focused on building modern, user-friendly websites and software applications. I create responsive interfaces, reliable backend systems, and digital experiences that combine clean code with thoughtful design."
       />
       <section className="section page-shell about-grid">
         <div className="about-photo">
@@ -598,8 +598,8 @@ export default function App() {
   const location = useLocation();
   useEffect(() => {
     const privateRoute = /^\/(dashboard|admin|login|register|forgot-password|reset-password|orders|downloads|checkout|cart|book|booking-success|privacy|terms|service-agreement|product-license|payment-policy|refund-policy)(\/|$)/.test(location.pathname);
-    const titleForPath = location.pathname === "/" ? "Abhishek Sharma | CEO, Web Developer & Software Engineer"
-      : location.pathname === "/about" ? "About Abhishek Sharma | CEO & Web Developer"
+    const titleForPath = location.pathname === "/" ? "Abhishek Sharma | Web Developer & Software Engineer"
+      : location.pathname === "/about" ? "About Abhishek Sharma | Web Developer"
       : location.pathname.startsWith("/projects/") ? `${projects.find((item) => item.slug === location.pathname.split("/").pop())?.title ?? "Project"} — Abhishek Sharma`
       : location.pathname === "/projects" ? "Projects — Abhishek Sharma"
       : location.pathname.startsWith("/services/") ? `${services.find((item) => item.slug === location.pathname.split("/").pop())?.title ?? "Service"} — Abhishek Sharma`
@@ -611,7 +611,7 @@ export default function App() {
     const descriptionForPath = location.pathname === "/"
       ? homeDescription
       : location.pathname === "/about"
-        ? "Learn about Abhishek Sharma, a CEO, web developer, and software engineer building useful, accessible websites and full-stack applications."
+        ? "Learn about Abhishek Sharma, a web developer and software engineer building useful, accessible websites and full-stack applications."
         : location.pathname === "/projects"
           ? "Explore web development and software project concepts in Abhishek Sharma's developer portfolio, including React, full-stack, and API work."
           : location.pathname === "/services"
@@ -624,7 +624,7 @@ export default function App() {
     const pageKeywords = location.pathname === "/"
       ? defaultKeywords + ", Dehradun web developer, India software developer"
       : location.pathname === "/about"
-        ? "About Abhishek Sharma, Abhishek Sharma CEO, CEO and web developer in Dehradun, software engineer, React developer"
+        ? "About Abhishek Sharma, web developer in Dehradun, software engineer, React developer"
         : location.pathname === "/projects"
           ? "Abhishek Sharma projects, developer portfolio, React projects, web development portfolio, full-stack projects"
           : location.pathname === "/services"
