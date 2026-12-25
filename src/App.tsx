@@ -30,6 +30,87 @@ function ensureMeta(selector: string, attributes: Record<string, string>): HTMLM
   return element;
 }
 
+function Snowfall() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const context = canvas.getContext("2d");
+    if (!context) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const flakes: Array<{ x: number; y: number; radius: number; speed: number; drift: number; opacity: number }> = [];
+    let frame = 0;
+    let stopped = false;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = Math.min(90, Math.max(35, Math.floor(window.innerWidth / 18)));
+      while (flakes.length < targetCount) {
+        flakes.push({
+          x: Math.random() * window.innerWidth,
+          y: Math.random() * window.innerHeight,
+          radius: 0.8 + Math.random() * 2.2,
+          speed: 0.35 + Math.random() * 0.85,
+          drift: -0.25 + Math.random() * 0.5,
+          opacity: 0.35 + Math.random() * 0.55,
+        });
+      }
+      if (flakes.length > targetCount) flakes.length = targetCount;
+    };
+
+    const draw = () => {
+      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      flakes.forEach((flake) => {
+        flake.y += flake.speed;
+        flake.x += flake.drift + Math.sin(flake.y * 0.012) * 0.12;
+        if (flake.y > window.innerHeight + 8) {
+          flake.y = -8;
+          flake.x = Math.random() * window.innerWidth;
+        }
+        if (flake.x > window.innerWidth + 8) flake.x = -8;
+        if (flake.x < -8) flake.x = window.innerWidth + 8;
+
+        context.beginPath();
+        context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        context.fillStyle = `rgba(238, 244, 255, ${flake.opacity})`;
+        context.fill();
+      });
+      if (!stopped) frame = requestAnimationFrame(draw);
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopped = true;
+        cancelAnimationFrame(frame);
+      } else if (stopped) {
+        stopped = false;
+        frame = requestAnimationFrame(draw);
+      }
+    };
+
+    resize();
+    frame = requestAnimationFrame(draw);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="snowfall" aria-hidden="true" />;
+}
+
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -645,7 +726,7 @@ export default function App() {
     ensureMeta('meta[name="twitter:title"]', { name: "twitter:title" }).content = titleForPath;
     ensureMeta('meta[name="twitter:description"]', { name: "twitter:description" }).content = privateRoute ? "Private account area." : descriptionForPath;
   }, [location.pathname]);
-  return <div className="app"><a className="skip-link" href="#main-content">Skip to main content</a><Header /><div id="main-content" tabIndex={-1} key={location.pathname}><Routes>
+  return <div className="app"><Snowfall /><a className="skip-link" href="#main-content">Skip to main content</a><Header /><div id="main-content" tabIndex={-1} key={location.pathname}><Routes>
     <Route path="/" element={<Home />} /><Route path="/about" element={<About />} /><Route path="/projects" element={<ProjectsPage />} /><Route path="/projects/:slug" element={<ProjectDetail />} />
     <Route path="/services" element={<ServicesPage />} /><Route path="/services/:serviceSlug" element={<ServiceDetail />} /><Route path="/products" element={<ProductsPage />} /><Route path="/products/:productSlug" element={<ProductDetail />} />
     <Route path="/book" element={<BookingPage />} /><Route path="/book/:serviceSlug" element={<BookingPage />} /><Route path="/booking-success" element={<BookingSuccess />} /><Route path="/contact" element={<Contact />} />

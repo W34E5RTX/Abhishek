@@ -27,6 +27,16 @@ a { color: inherit; text-decoration: none; }
 button { color: inherit; }
 ::selection { color: #fff; background: #6548bb; }
 .app { overflow: hidden; min-height: 100vh; }
+.snowfall {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .82;
+  mix-blend-mode: screen;
+}
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity .48s ease, transform .48s ease; }
 .reveal.reveal-visible { opacity: 1; transform: translateY(0); }
 .page-shell { width: min(1120px, calc(100% - 64px)); margin: 0 auto; }
